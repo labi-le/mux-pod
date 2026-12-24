@@ -37,6 +37,7 @@ flutter build apk       # APKビルド
 - @/docs/tmux-mobile-design-v2.md - 詳細設計書
 - @/docs/coding-conventions.md - コーディング規約
 - @/docs/ui-guidelines.md - UI/UXガイドライン
+- @/docs/tern-style-ui/README.md - Tern スタイルUI刷新の契約（UI/テーマ変更前に必ず読む）
 - @/docs/screens/ - 画面デザイン
 - @/docs/logo/logo.svg - ロゴ
 
