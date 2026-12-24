@@ -165,7 +165,8 @@ Flat chip look, no rim/shadow/capsule except the primary pill:
 |---|---|---|---|---|
 | default | `fill2` | `fill3` | `t1` 14/20 w500 | min-h 32 (touch bar) / 44 pill |
 | quiet | transparent | `fill2` | `t2` or `accentInk` | 44 hit area, text 17/22 or 15/20 |
-| primary | `accentFill` | `accentFillHover` | white 16/20 w600 | 50 px tall sheet foot / 44 px pill (r22) |
+| primary — sheet foot | `accentFill` | `accentFillHover` | white 16/20 w600 | 50 px tall, **radius 8**, full width in the sheet foot (Tern `.ps-primary`) |
+| primary — floating pill | `accentFill` | `accentFillHover` | white 15/20 w600 | **44 px tall, radius 22**, solid capsule inside `MuxActionPill` only |
 | danger | transparent | `fill2` | `bad` | same as default/row |
 
 - Radius: 8 for rectangular chips, 22–28 for pills; no glow/gradient.
@@ -173,8 +174,10 @@ Flat chip look, no rim/shadow/capsule except the primary pill:
   repeat taps. Disabled: `t4` / 40% opacity, with a reason when not obvious.
 - Labels are verbs in sentence case (`Open`, `Restart`, `Close tab`), not OK.
 - **One** primary action visible per view/sheet; sheet foot uses a single
-  full-width 50 px `accentFill` pill (`MuxPrimaryPill`, r8 in Tern's
-  `.ps-primary`, white 16/20 w600) above the safe area with a fade under it.
+  full-width **50 px `accentFill` button with radius 8** (Tern `.ps-primary`),
+  white 16/20 w600, above the safe area with a fade under it. **Do not draw
+  the sheet-foot primary as a capsule**: the 44 px / radius 22 solid capsule
+  is only the primary inside the floating `MuxActionPill` (§10).
 
 ## 5. Bottom sheet (`MuxSheet`)
 

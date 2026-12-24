@@ -100,14 +100,22 @@ Adopt Tern's phone-shell patterns inside the app:
 4. Verify before claiming completion:
 
    ```bash
-   make analyze
-   make test
-   # targeted while iterating:
+   make analyze                           # flutter analyze
+   # CI parity (what .github/workflows/ci.yml runs):
+   flutter test --exclude-tags=repro
+   make test                              # plain `flutter test` (includes test/repro)
+   # targeted while iterating, e.g.:
    flutter test test/theme/app_theme_test.dart
+   flutter test --exclude-tags=repro test/screens/terminal
    ```
 
-   `make build-apk` fails at signing in a clean checkout (no keystore); that
-   is expected and not a code failure. Do not touch the keystore.
+   `test/repro/` suites are tagged `repro` in `dart_test.yaml` and assume a
+   local sshd at `127.0.0.1:22`; if they fail for environment reasons only,
+   use the CI-parity `--exclude-tags=repro` command and name the exclusions
+   in the PR. Live-sshd suites that need Docker can be excluded with
+   `--exclude-tags=live-sshd` likewise, with a note. `make build-apk` fails
+   at signing in a clean checkout (no keystore); that is expected and not a
+   code failure. Do not touch the keystore.
 5. For every screen you touch: capture before/after screenshots in light and
    dark at 390×844 and with the keyboard up at 390×420 if applicable. Add or
    update widget/golden tests where practical.
@@ -117,14 +125,19 @@ Adopt Tern's phone-shell patterns inside the app:
 ## Definition of done for a UI phase
 
 - [ ] `make analyze` passes with no new warnings.
-- [ ] `make test` passes (or the exact failing test is demonstrably
-      environment-only and named in the PR).
+- [ ] `flutter test --exclude-tags=repro` passes (CI parity; `make test` /
+      plain `flutter test` also passes except documented environment-only
+      `repro`/live-sshd failures named in the PR).
+- [ ] Existing tests updated rather than deleted where visual structure
+      changed — explicitly: `test/theme/app_theme_test.dart` (keep its
+      progress-track intent), `test/screens/terminal/*_test.dart`, and
+      affected `test/widgets/*` — and all behaviour assertions preserved.
 - [ ] No raw colours, ad-hoc font sizes, or Material default chrome added in
       touched UI code; values come from tokens.
 - [ ] Light and dark both verified; 44 px touch targets; sentence case; l10n
       keys in en + ja.
-- [ ] Existing behaviour/tests preserved; theme regression test updated only
-      where the palette intentionally changed, keeping its intent.
+- [ ] Theme regression test updated only where the palette intentionally
+      changed, keeping its intent.
 - [ ] Screenshots attached (before/after, dark/light) and remaining phases
       listed as follow-ups — do not expand scope silently.
 

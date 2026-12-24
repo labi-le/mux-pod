@@ -27,11 +27,20 @@ style described in `README.md`, `design-tokens.md`, `components.md` and
   the codebase style needs them.
 - **l10n:** every new string goes into `lib/l10n/app_en.arb` and
   `lib/l10n/app_ja.arb` with the same key; access via `context.l10n.*`.
-- **Tests:** `make analyze`, `make test` (`flutter test`). `test/repro` and
-  live-sshd suites may need local sshd/Docker; if they fail for environment
-  reasons only, run `flutter test --exclude-tags=repro --exclude-tags=live-sshd`
-  and name the exclusions in the PR. `make build-apk` fails at signing
-  without `android/app/upload-keystore.jks` — expected, not a code failure.
+- **Tests:** `make analyze`; CI parity is
+  `flutter test --exclude-tags=repro` (`.github/workflows/ci.yml`). `make test`
+  runs plain `flutter test`; `test/repro/` suites are tagged `repro` in
+  `dart_test.yaml` and assume a local sshd at `127.0.0.1:22`, so never chase
+  their failures without sshd — use the CI-parity command and name the
+  exclusion. Live-sshd suites needing Docker may be excluded with
+  `--exclude-tags=live-sshd` and noted in the PR. `make build-apk` fails at
+  signing without `android/app/upload-keystore.jks` — expected, not a code
+  failure.
+- **Existing tests are acceptance criteria:** update tests alongside the
+  visual change instead of deleting them:
+  `test/theme/app_theme_test.dart` (keep its distinct-progress-track intent),
+  `test/screens/terminal/*_test.dart`, `test/widgets/*`, and the relevant
+  `test/screens/**` tests for touched tabs/forms. Behaviour assertions stay.
 
 ## 1. Current UI inventory (fork snapshot)
 
@@ -251,8 +260,9 @@ screenshots light/dark attached.
 - edit `lib/screens/terminal/terminal_screen.dart` (extract chrome; do not
   rewrite polling/SSH/state logic)
 - add `lib/screens/terminal/widgets/terminal_actions_sheet.dart`,
-  `pane_switcher_sheet.dart` (reuse `mux_sheet.dart`, `pane_layout_visualizer.dart`,
-  `selector_*` if present in the fork)
+  `pane_switcher_sheet.dart` (reuse `mux_sheet.dart`, the existing
+  `_PaneLayoutVisualizer`/`_PaneLayoutPainter` in `terminal_screen.dart`
+  extracted to a shared widget, and `lib/widgets/dialogs/pane_chooser_dialog.dart`)
 - replace `lib/widgets/special_keys_bar.dart` visuals with
   `lib/widgets/mux_key_row.dart` (keep custom keys provider/execution and
   public call sites stable; update `custom_key_button_widget.dart` styling)
@@ -267,10 +277,13 @@ screenshots light/dark attached.
    context/dir/command; title tap opens **Pane switcher sheet**; tools: bell/
    alert if data exists, `⋯` Pane & tab sheet, `+` new window/pane if
    supported; slim to title when keyboard is visible.
-2. **Pane switcher sheet** at Medium: visual pane layout + pane/session/window
-   lists (44 px rows, selected pane neutral plate), existing switch actions;
-   add/rename/resize actions in a "This pane" group; do not duplicate
-   backend logic — call existing screen methods.
+2. **Pane switcher sheet** at Medium: extract `_PaneLayoutVisualizer` /
+   `_PaneLayoutPainter` from `terminal_screen.dart` into a shared widget and
+   reuse it (plus `PaneChooserDialog` where appropriate) for the visual pane
+   layout; add pane/session/window lists (44 px rows, selected pane neutral
+   plate), existing switch actions; add/rename/resize actions in a "This
+   pane" group; do not duplicate backend logic — call existing screen
+   methods.
 3. **Pane & tab sheet** (`⋯`) at Medium: share-style header, search/palette
    entry if available, quick tiles without boxes, grouped rows for pane/
    window/tab actions (split, new window, resize, rename, close/kill
@@ -305,9 +318,10 @@ and `make test` pass; terminal tests preserved.
 **Goal:** finish remaining secondary screens and lock the design in.
 
 **Files:**
-- `lib/screens/file_browser/**`, markdown preview (`file_browser/widgets`/
-  `markdown_preview` if present on the branch), `lib/screens/terminal/widgets/terminal_zoom.dart`
-  (if any chrome)
+- `lib/screens/file_browser/file_browser_screen.dart`,
+  `lib/screens/file_browser/widgets/{file_action_menu,file_list_tile,path_bar}.dart`,
+  `lib/screens/terminal/widgets/terminal_zoom.dart` (if any chrome), and any
+  other secondary/preview screen that exists on the branch
 - optional palette bottom sheet (`view/palette` equivalent:
   session/window/pane/commands search), optional `MuxActionPill` use on file
   browser/content screens
@@ -318,8 +332,8 @@ and `make test` pass; terminal tests preserved.
   pointer in the PR that adds these docs)
 
 **Tasks:**
-1. Restyle file browser / markdown preview / remaining dialogs and secondary
-   screens with tokens, grouped rows, top bar, sheets; keep actions/logic.
+1. Restyle file browser and any remaining secondary screens/dialogs with
+   tokens, grouped rows, top bar, sheets; keep actions/logic.
 2. Polish motion/haptics: sheet springs, drawer-free page transitions, row
    presses, ctrl latch; honour `MediaQuery.disableAnimations`.
 3. Accessibility pass: semantics labels on all icon buttons, 44 px targets,

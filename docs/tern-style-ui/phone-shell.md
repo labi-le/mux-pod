@@ -31,10 +31,13 @@ Therefore:
 - Reference device: **390×844 pt @3x** (iPhone-class). Keyboard-up test
   viewport: **390×420 pt @3x** (Tern golden `phone.txt`).
 - Tern shell switches to the phone layout when width ≤ **600 px** (`COMPACT`)
-  or on an unfolded foldable (Tern `UNFOLDED = 960`). MuxPod: use the phone
-  layout on phones; keep the existing responsive breakpoints in
-  `settings_breakpoints.dart`/foldable support, and apply the touch ladder to
-  touch tablets.
+  or on an Android unfolded foldable: a screen at least **600 dp across**
+  (`smallest >= 600`) whose window's longest side is **< 960 dp**
+  (`UNFOLDED = 960`) — an unfolded foldable phone, short of tablets. A phone
+  on its side (under 600 dp across) and tablets keep desktop layouts. MuxPod:
+  use the phone layout on phones; keep the existing responsive/foldable
+  handling (`lib/screens/settings/settings_breakpoints.dart` and current
+  foldable support), and apply the touch ladder to touch tablets.
 - Safe areas: top safe inset is added to the 52 px top bar
   (`--ph-top: 52px + top inset`); bottom safe inset is respected by bottom
   navigation, sheets, key row and floating pills (never draw controls under
@@ -89,10 +92,12 @@ Phone shell exact behaviour (`phone.rs`, `phone_nav.rs`, `phone.css`):
 - Title line 2: `{window} · {pane}` context + directory/command if known
   from existing data; otherwise `connection name`.
 - Title block tap: opens **Pane switcher sheet** (Medium): visual pane layout
-  (`pane_layout_visualizer.dart`) + panes list + sessions/windows lists with
-  the existing navigation actions; rows 44 px; selected pane marked with a
-  neutral plate; add/rename/resize actions in a separate "This window/pane"
-  group.
+  (extract the existing `_PaneLayoutVisualizer`/`_PaneLayoutPainter` classes
+  from `terminal_screen.dart` into a reusable widget; `PaneChooserDialog` in
+  `lib/widgets/dialogs/pane_chooser_dialog.dart` is the existing pane picker)
+  + panes list + sessions/windows lists with the existing navigation actions;
+  rows 44 px; selected pane marked with a neutral plate; add/rename/resize
+  actions in a separate "This window/pane" group.
 - Tools on the right: bell/alert indicator if data exists; `⋯` opens the
   **Pane & tab sheet**; `+` opens New window/pane (if supported by backend).
   Keep to ≤3 actions on narrow phones; overflow into `⋯`.
@@ -108,10 +113,15 @@ feel; do not implement it in the UI-refactor phases without a separate task.
   by **10%** (`SHRINK = 0.1`), rounds corners to **36 px** (`ROUND = 36`),
   while the drawer comes from behind with **30%** depth
   (`DEPTH = 0.3`) and a scrim dims the card. Width `min(320px, 84vw)`.
+  The slide transition is **`SLIDE_MS = 420 ms`**.
 - Gestures: pull from the left edge 1:1; release settles by distance and
-  velocity (`FLING = 0.35 px/ms`); cancellation restores prior state;
-  scrim tap/Esc/Back closes; Android Back backs out of child pages first,
-  then opens/closes drawer.
+  velocity (`FLING = 0.35 px/ms` = the speed that commits in the drag's
+  direction regardless of distance); the release spring uses a **0.5 s
+  response** (`SETTLE_RESPONSE = 0.5`) with no overshoot normally, and a
+  **`FLING_ZETA = 0.7`** damping ratio (a little bounce) when a hard fling
+  open exceeds **`HARD_FLING = 4.0` drawer-widths/s**. Cancellation restores
+  the prior state; scrim tap/Esc/Back closes; Android Back backs out of
+  child pages first, then opens/closes drawer.
 - Content: host header card (avatar/host/chevron), inline search takeover,
   cards toggle, "needs you" tabs first (tinted/ordered until seen), sessions
   heading their tabs with status chip or running clock (`14s`, `4m`, `1h 3m`,
@@ -238,10 +248,12 @@ Tern's phone palette (`cmdk`) rises from the bottom as a modal sheet:
   grouped sheets/lists (§3), 44/56 rows, section headers 13/16, switches,
   pickers → Medium sheets; search field per §6. Settings pages pushed from
   category list with accent Back like Tern.
-- **File browser / Markdown preview**: top bar with Back/title/sub, grouped
-  file rows (44/56), folder/file icons 20 px, transfer progress rows, action
-  pill only if a clear single primary action exists; markdown preview uses
-  Tern type/colour tokens and code blocks on `bg1` well.
+- **File browser**: top bar with Back/title/sub, grouped file rows (44/56),
+  folder/file icons 20 px, transfer progress rows, action pill only if a
+  clear single primary action exists (`file_browser_screen.dart`,
+  `file_browser/widgets/{file_action_menu,file_list_tile,path_bar}.dart`).
+  Any existing markdown/preview view on the branch follows the same
+  type/colour tokens with code blocks on a `bg1` well.
 - **Custom keys editor**: grouped list rows 44/56, key chord display in
   tabular mono, edit as pushed sheet/page with primary Save, destructive
   delete `bad`.
@@ -256,7 +268,7 @@ Tern's phone palette (`cmdk`) rises from the bottom as a modal sheet:
 | Sheet drag | 1:1 on grabber/header (Medium body / Large top); rubber-band past top; detent haptic `selectionClick` |
 | Sheet settle | Spring ~500 ms critical; close if >30% below lowest detent or >1000 px/s downward flick; exit ~250 ms |
 | Sheet pushed page | Slide from 30% width, 180–250 ms `out`; Back pops one |
-| Drawer (future) | Slide + scale .9 + radius 36; depth .3; fling .35 px/ms; ~600 ms settle |
+| Drawer (future) | Slide 420 ms (`SLIDE_MS`), scale .9, radius 36, depth .3; `FLING = 0.35 px/ms` commit speed; 0.5 s spring response (`SETTLE_RESPONSE`), `FLING_ZETA = 0.7` only on hard fling open (`HARD_FLING > 4.0` drawer-widths/s) |
 | Edge back (child page) | Pull 1:1 from left edge; past halfway or fling pops (`lightImpact`); parent arrives from left; leave 180 ms / settle 600 ms |
 | Hold actions | Press-in 0.96/0.97, pop back on menu; `mediumImpact` |
 | Ctrl latch / lock | `selectionClick` latch, `mediumImpact` lock; caps cross-fade 200–300 ms |
